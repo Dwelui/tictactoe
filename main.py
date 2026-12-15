@@ -67,11 +67,19 @@ class LedDriver(Driver):
             '9': LED(16),
         }
 
+        self.turnLed = LED(26)
+
     def displayRestart(self, state: GameState) -> None:
         for led in self.cellToLedMap.values():
             led.off()
 
     def displayBoard(self, state: GameState) -> None:
+        if state.turn == Cell.CROSS:
+            self.turnLed.blink(0.3, 0.3)
+
+        if state.turn == Cell.CIRCLE:
+            self.turnLed.on()
+
         for position, cell in enumerate(state.cells):
             if cell == Cell.CROSS:
                 self.cellToLedMap[str(position + 1)].blink(0.3, 0.3)
@@ -80,16 +88,18 @@ class LedDriver(Driver):
                 self.cellToLedMap[str(position + 1)].on()
 
     def displayDraw(self, state: GameState) -> None:
+        self.turnLed.blink(2, 2)
+
         for led in self.cellToLedMap.values():
             led.blink(2, 2)
 
     def displayVictory(self, state: GameState) -> None:
         for led in self.cellToLedMap.values():
-            if state.turn == Cell.CIRCLE:
-                led.on()
-
             if state.turn == Cell.CROSS:
                 led.blink(0.3, 0.3)
+
+            if state.turn == Cell.CIRCLE:
+                led.on()
 
     def displayError(self, state: GameState, errorMessage: str|None) -> None:
         return
