@@ -1,5 +1,7 @@
 from enum import Enum
 
+from gpiozero import LED
+
 # ConsoleDriver <- Driver
 #   def displayBoard()
 #   def displayDraw()
@@ -16,7 +18,6 @@ class Cell(Enum):
     CROSS = 1
     CIRCLE = 2
     NONE = 3
-
 
 class GameState:
     def __init__(self):
@@ -59,6 +60,37 @@ class Driver:
 
     def displayError(self, state: GameState, errorMessage: str|None) -> None:
         raise NotImplementedError
+
+class LedDriver(Driver):
+    def __init__(self):
+        self.cellToLedMap = {
+            '1': LED(17),
+            '2': LED(27),
+            '3': LED(22),
+            '4': LED(23),
+            '5': LED(24),
+            '6': LED(25),
+            '7': LED(5),
+            '8': LED(6),
+            '9': LED(16),
+        }
+
+    def displayBoard(self, state: GameState) -> None:
+        for position, cell in enumerate(state.cells):
+            if cell.value == Cell.CROSS.value:
+                self.cellToLedMap[str(position + 1)].blink(0.3, 0.3)
+
+            if cell.value == Cell.CIRCLE.value:
+                self.cellToLedMap[str(position + 1)].on()
+
+    def displayDraw(self, state: GameState) -> None:
+        return
+
+    def displayVictory(self, state: GameState) -> None:
+        return
+
+    def displayError(self, state: GameState, errorMessage: str|None) -> None:
+        return
 
 class ConsoleDriver(Driver):
     def cell_to_character(self, player: Cell) -> str:
@@ -108,13 +140,14 @@ class ConsoleDriver(Driver):
             print("                                                                 \033[F", end="")
 
 class Game:
-    def __init__(self, state: GameState, driver: Driver):
+    def __init__(self, state: GameState, drivers: list[Driver]):
         self.state = state
-        self.driver = driver
+        self.drivers = drivers
 
     def initialize(self) -> None:
         self.state.turn = Cell.CROSS
-        self.driver.displayBoard(self.state)
+        for driver in self.drivers:
+            driver.displayBoard(self.state)
 
     def step(self) -> None:
         if self.isDraw(self.state) or self.tryFindWinner(self.state) != Cell.NONE:
@@ -127,42 +160,47 @@ class Game:
         key = input("\nEnter position: ")
 
         if False == key.isdigit():
-            self.driver.displayError(self.state, "Position must be a number. Try again...")
+            for driver in self.drivers:
+                driver.displayError(self.state, "Position must be a number. Try again...")
             return;
 
         cellPosition = int(key)
 
         if cellPosition < 1 or cellPosition > 9:
-            self.driver.displayError(self.state, "Position must be from 1 to 9 (inclusive). Try again...")
+            for driver in self.drivers:
+                driver.displayError(self.state, "Position must be from 1 to 9 (inclusive). Try again...")
             return;
 
         cellPosition -= 1
 
         if self.state.cells[cellPosition] != Cell.NONE:
-            self.driver.displayError(self.state, "Position is occupied. Try again...")
+            for driver in self.drivers:
+                driver.displayError(self.state, "Position is occupied. Try again...")
             return;
 
         self.state.occupyCell(cellPosition)
 
         if self.isDraw(self.state):
-            self.driver.displayDraw(self.state)
+            for driver in self.drivers:
+                driver.displayDraw(self.state)
             return
 
         winner = self.tryFindWinner(self.state)
         if winner != Cell.NONE:
-            self.driver.displayVictory(self.state)
+            for driver in self.drivers:
+                driver.displayVictory(self.state)
             return
 
         self.state.changeTurn()
 
-        self.driver.displayBoard(self.state)
+        for driver in self.drivers:
+            driver.displayBoard(self.state)
 
     def isDraw(self, state: GameState) -> bool:
         return state.turnCount >= 9
 
     def tryFindWinner(self, state: GameState) -> Cell:
         for player in [Cell.CROSS, Cell.CIRCLE]:
-        
             # Horizontal check
             for offset in range(0, 9, 3):
                 if (
@@ -200,9 +238,8 @@ class Game:
         return Cell.NONE
 
 state = GameState()
-driver = ConsoleDriver()
 
-game = Game(state, driver)
+game = Game(state, [ConsoleDriver(), LedDriver()])
 
 game.initialize()
 while True:
