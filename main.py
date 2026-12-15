@@ -2,17 +2,6 @@ from enum import Enum
 
 from gpiozero import LED
 
-# ConsoleDriver <- Driver
-#   def displayBoard()
-#   def displayDraw()
-#   def displayVictory()
-#   def displayError()
-#
-# LedDriver <- Driver
-#   def displayBoard()
-#   def displayDraw()
-#   def displayVictory()
-#   def displayError()
 
 class Cell(Enum):
     CROSS = 1
@@ -49,6 +38,9 @@ class GameState:
         return self.cells[position] == player
 
 class Driver:
+    def displayRestart(self, state: GameState) -> None:
+        raise NotImplementedError
+
     def displayBoard(self, state: GameState) -> None:
         raise NotImplementedError
 
@@ -75,19 +67,28 @@ class LedDriver(Driver):
             '9': LED(16),
         }
 
+    def displayRestart(self, state: GameState) -> None:
+        for position, led in self.cellToLedMap.items():
+            led.off()
+
     def displayBoard(self, state: GameState) -> None:
         for position, cell in enumerate(state.cells):
-            if cell.value == Cell.CROSS.value:
+            if cell == Cell.CROSS:
                 self.cellToLedMap[str(position + 1)].blink(0.3, 0.3)
 
-            if cell.value == Cell.CIRCLE.value:
+            if cell == Cell.CIRCLE:
                 self.cellToLedMap[str(position + 1)].on()
 
     def displayDraw(self, state: GameState) -> None:
         return
 
     def displayVictory(self, state: GameState) -> None:
-        return
+        for position, led in self.cellToLedMap.items():
+            if state.turn == Cell.CIRCLE:
+                led.on()
+
+            if state.turn == Cell.CROSS:
+                led.blink(0.3, 0.3)
 
     def displayError(self, state: GameState, errorMessage: str|None) -> None:
         return
@@ -101,6 +102,25 @@ class ConsoleDriver(Driver):
                 return "O"
             case Cell.NONE.value:
                 return " "
+
+    def displayRestart(self, state: GameState) -> None:
+        self.displayBoard(state)
+
+    def displayBoard(self, state: GameState) -> None:
+        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
+
+    def displayDraw(self, state: GameState) -> None:
+        self.displayWithMessage(state, "Draw")
+
+    def displayVictory(self, state: GameState) -> None:
+        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} won")
+
+    def displayError(self, state: GameState, errorMessage: str|None) -> None:
+        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
+
+        if errorMessage:
+            print(errorMessage)
+            print("                                                                 \033[F", end="")
 
     def displayWithMessage(self, state: GameState, message: str):
         # "\033[2J" clears the terminal
@@ -123,22 +143,6 @@ class ConsoleDriver(Driver):
         )
         print("└───┴───┴───┘")
 
-    def displayBoard(self, state: GameState) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
-
-    def displayDraw(self, state: GameState) -> None:
-        self.displayWithMessage(state, "Draw")
-
-    def displayVictory(self, state: GameState) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} won")
-
-    def displayError(self, state: GameState, errorMessage: str|None) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
-
-        if errorMessage:
-            print(errorMessage)
-            print("                                                                 \033[F", end="")
-
 class Game:
     def __init__(self, state: GameState, drivers: list[Driver]):
         self.state = state
@@ -147,6 +151,7 @@ class Game:
     def initialize(self) -> None:
         self.state.turn = Cell.CROSS
         for driver in self.drivers:
+            driver.displayRestart(self.state)
             driver.displayBoard(self.state)
 
     def step(self) -> None:
