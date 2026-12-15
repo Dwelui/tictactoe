@@ -80,7 +80,8 @@ class LedDriver(Driver):
                 self.cellToLedMap[str(position + 1)].on()
 
     def displayDraw(self, state: GameState) -> None:
-        return
+        for led in self.cellToLedMap.values():
+            led.blink(2, 2)
 
     def displayVictory(self, state: GameState) -> None:
         for led in self.cellToLedMap.values():
