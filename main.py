@@ -55,46 +55,44 @@ class Driver:
 
 class LedDriver(Driver):
     def __init__(self):
-        self.cellToLedMap = {
-            '1': LED(17),
-            '2': LED(27),
-            '3': LED(22),
-            '4': LED(23),
-            '5': LED(24),
-            '6': LED(25),
-            '7': LED(5),
-            '8': LED(6),
-            '9': LED(16),
-        }
+        self.leds = [
+            LED(17),
+            LED(27),
+            LED(22),
+            LED(23),
+            LED(24),
+            LED(25),
+            LED(5),
+            LED(6),
+            LED(16),
+        ]
 
         self.turnLed = LED(26)
 
     def displayRestart(self, state: GameState) -> None:
-        for led in self.cellToLedMap.values():
+        for led in self.leds:
             led.off()
 
     def displayBoard(self, state: GameState) -> None:
-        if state.turn == Cell.CROSS:
-            self.turnLed.blink(0.3, 0.3)
-
-        if state.turn == Cell.CIRCLE:
-            self.turnLed.on()
+        self.displayTurn(state)
 
         for position, cell in enumerate(state.cells):
             if cell == Cell.CROSS:
-                self.cellToLedMap[str(position + 1)].blink(0.3, 0.3)
+                self.leds[position].blink(0.3, 0.3)
 
             if cell == Cell.CIRCLE:
-                self.cellToLedMap[str(position + 1)].on()
+                self.leds[position].on()
 
     def displayDraw(self, state: GameState) -> None:
         self.turnLed.blink(2, 2)
 
-        for led in self.cellToLedMap.values():
+        for led in self.leds:
             led.blink(2, 2)
 
     def displayVictory(self, state: GameState) -> None:
-        for led in self.cellToLedMap.values():
+        self.displayTurn(state)
+
+        for led in self.leds:
             if state.turn == Cell.CROSS:
                 led.blink(0.3, 0.3)
 
@@ -104,8 +102,15 @@ class LedDriver(Driver):
     def displayError(self, state: GameState, errorMessage: str|None) -> None:
         return
 
+    def displayTurn(self, state: GameState) -> None:
+        if state.turn == Cell.CROSS:
+            self.turnLed.blink(0.3, 0.3)
+
+        if state.turn == Cell.CIRCLE:
+            self.turnLed.on()
+
 class ConsoleDriver(Driver):
-    def cell_to_character(self, player: Cell) -> str:
+    def cellToCharacter(self, player: Cell) -> str:
         match player.value:
             case Cell.CROSS.value:
                 return "X"
@@ -118,16 +123,16 @@ class ConsoleDriver(Driver):
         self.displayBoard(state)
 
     def displayBoard(self, state: GameState) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
+        self.displayWithMessage(state, f"{self.cellToCharacter(state.turn)} turn")
 
     def displayDraw(self, state: GameState) -> None:
         self.displayWithMessage(state, "Draw")
 
     def displayVictory(self, state: GameState) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} won")
+        self.displayWithMessage(state, f"{self.cellToCharacter(state.turn)} won")
 
     def displayError(self, state: GameState, errorMessage: str|None) -> None:
-        self.displayWithMessage(state, f"{self.cell_to_character(state.turn)} turn")
+        self.displayWithMessage(state, f"{self.cellToCharacter(state.turn)} turn")
 
         if errorMessage:
             print(errorMessage)
@@ -142,15 +147,15 @@ class ConsoleDriver(Driver):
         print()
         print("┌───┬───┬───┐")
         print(
-            f"│ {self.cell_to_character(state.cells[0])} │ {self.cell_to_character(state.cells[1])} │ {self.cell_to_character(state.cells[2])} │"
+            f"│ {self.cellToCharacter(state.cells[0])} │ {self.cellToCharacter(state.cells[1])} │ {self.cellToCharacter(state.cells[2])} │"
         )
         print("├───┼───┼───┤")
         print(
-            f"│ {self.cell_to_character(state.cells[3])} │ {self.cell_to_character(state.cells[4])} │ {self.cell_to_character(state.cells[5])} │    {message}"
+            f"│ {self.cellToCharacter(state.cells[3])} │ {self.cellToCharacter(state.cells[4])} │ {self.cellToCharacter(state.cells[5])} │    {message}"
         )
         print("├───┼───┼───┤")
         print(
-            f"│ {self.cell_to_character(state.cells[6])} │ {self.cell_to_character(state.cells[7])} │ {self.cell_to_character(state.cells[8])} │"
+            f"│ {self.cellToCharacter(state.cells[6])} │ {self.cellToCharacter(state.cells[7])} │ {self.cellToCharacter(state.cells[8])} │"
         )
         print("└───┴───┴───┘")
 
