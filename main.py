@@ -68,7 +68,7 @@ class LedDriver(Driver):
         }
 
     def displayRestart(self, state: GameState) -> None:
-        for position, led in self.cellToLedMap.items():
+        for led in self.cellToLedMap.values():
             led.off()
 
     def displayBoard(self, state: GameState) -> None:
@@ -83,7 +83,7 @@ class LedDriver(Driver):
         return
 
     def displayVictory(self, state: GameState) -> None:
-        for position, led in self.cellToLedMap.items():
+        for led in self.cellToLedMap.values():
             if state.turn == Cell.CIRCLE:
                 led.on()
 
